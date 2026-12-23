@@ -4,7 +4,8 @@
 <title>Crystalraze</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700&display=swap">
 <style>
-/* Two screens: the table, three in a row without end, and the prism, broken by a slider. #bench in the address shows the sample sheet in place of the table. */
+/* Two screens: the table, three in a row without end, and the prism, broken by a slider. #bench in the address shows the sample sheet in place of the table,
+   #concepts the forms that are not in the game yet. */
 :root{color-scheme:light;--bg:#dbe6ee;--ink:#12222e}
 *{box-sizing:border-box;min-width:0;margin:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;overflow:hidden;overscroll-behavior:none}
@@ -122,7 +123,102 @@ const NC=5,BODY=[
     ...DF.flatMap(n=>pent([0,1,2].map(i=>R[i]*n[0]+R[3+i]*n[1]+R[6+i]*n[2]),.24,.35,.09))]}},
   {name:'Prism',rgb:[.86,.95,.98],rot:[0,0,0],p:column(.8,.9,.75,1.0,1.02,1.16)}];
 
-const bench=location.hash==='#bench',inUse=bench?BODY:BODY.filter((b,i)=>i<NC||i===3*NC); // the game has only the first stage so far
+// What the address asks for: nothing for the game, which has only the first stage so far, #bench for the sheet with all stages of its colours, or #concepts.
+const bench=location.hash==='#bench',concepts=location.hash==='#concepts';
+/* ---------- concepts: three more families of stone and black glass, not in the game yet ---------- */
+if(concepts){
+const deg=PI/180,sb=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],dt=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],cr=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const N=n=>[...Array(n).keys()],size=(p,k)=>p.map(q=>[q[0],q[1],q[2],q[3]*k]),cyl=(r,a,y)=>[r*Math.cos(a),y,r*Math.sin(a)];
+// One plane by its azimuth t and height e above the level, and a row of n of them.
+const el=(t,e,h)=>[Math.cos(e)*Math.cos(t),Math.sin(e),Math.cos(e)*Math.sin(t),h],row=(n,e,h,o=0)=>N(n).map(i=>el((i+o)*TAU/n,e*deg,h));
+// The planes of the convex hull of a few points.
+const hull=P=>{const out=[],n=P.length;for(let i=0;i<n;i++)for(let j=i+1;j<n;j++)for(let k=j+1;k<n;k++){let v=cr(sb(P[j],P[i]),sb(P[k],P[i]));const l=Math.hypot(...v);if(l<1e-7)continue;v=v.map(x=>x/l);let h=dt(v,P[i]),up=0,dn=0;
+  for(const p of P){const d=dt(v,p)-h;if(d>1e-5)up=1;else if(d<-1e-5)dn=1}if(up&&dn)continue;if(up){v=v.map(x=>-x);h=-h}if(!out.some(q=>dt(q,v)>1-1e-7&&Math.abs(q[3]-h)<1e-5))out.push([...v,h])}return out};
+// A body of parts, each with as many planes as it needs: at[k] is where part k begins. The tracer takes 32 parts and 180 planes.
+const join=L=>{const at=[0];for(const p of L)at.push(at[at.length-1]+p.length);if(at[at.length-1]>180||L.length>32)throw Error(L.length+' parts, '+at[at.length-1]+' planes');return{parts:L.length,at,p:L.flat()}},moving=f=>({...f(0),make:t=>f(t).p});
+
+/* drop, a tall crown on the round foot of a drop, six drops at the corners of a trigonal antiprism */
+const lift=(P,y)=>put(P,I3,[0,y,0]);
+const drop=n=>put([...row(n,25,.262),...row(n,4,.268,.5),...row(n,-24,.268),...row(n,-52,.268,.5),...pl([[0,-1,0]],.262)],I3,[0,-.17,0]);
+// The turn that takes "up" to the direction u.
+const aim=u=>{const s=nrm(cr([0,1,0],u)),q=cr(u,s);return[...s.map(x=>-x),...u,...q]};
+// The direction at azimuth a, e degrees above the level.
+const way=(a,e)=>[Math.cos(e*deg)*Math.cos(a),Math.sin(e*deg),Math.cos(e*deg)*Math.sin(a)];
+// One tall crystal: six arms, high and low by turns, make the belly and run out into tips, a spire stands in the middle. The round foot is what tells it from the lotus.
+const CROWN=(()=>{const A=(r,y,a)=>cyl(r,a*deg-PI/2,y),B=[[.238,-.13],[.218,-.28],[.11,-.43]],foot=-.465;
+  return join([hull([[0,.52,0],...N(6).flatMap(i=>[A(.155,0,60*i+60),A(.15,-.12,60*i+30),A(.174,-.28,60*i+30)]),[0,foot+.03,0]]),
+    ...N(6).map(i=>{const a=30+60*i;return hull([i%2?A(.275,.03,a):A(.33,.25,a),...B.flatMap(([r,y])=>[A(r,y,a),A(r*.97,y+.015,a-30),A(r*.97,y+.015,a+30)]),[0,foot,0],A(.112,0,a-21),A(.112,0,a+21),[0,-.1,0]])})])})();
+// The drop of tier 1 once more, six sides instead of eight to stay within 180 planes, its ball at the origin, and a small round core.
+const DROP=size([...row(6,24,.262),...row(6,4,.268,.5),...row(6,-24,.268),...row(6,-52,.268,.5),[0,-1,0,.262]],.51);
+const CORE=size([[0,1,0,1],[0,-1,0,1],...row(6,0,1),...row(6,45,1,.5),...row(6,-45,1,.5)],.085);
+// Six drops round the core, round ends in, sharp tips at the corners of a trigonal antiprism: three up, three down and turned by 60 degrees. It is a little taller
+// than the regular one, whose corners are those of the six octahedra of the green family. The drops breathe and turn on their own axes.
+const SIX=[1,-1].flatMap(g=>N(3).map(i=>way(i*TAU/3-g*PI/2,42*g)));
+const antiprism=t=>{const e=.230+.010*Math.sin(t*.9);return join([...SIX.map((u,i)=>put(DROP,mul(aim(u),euler(0,t*.3+i*2+(i>2?1:0),0)),u.map(x=>x*e))),CORE])};
+
+/* leaf, flower, lotus */
+const leaf=(a,b,al,es,top)=>{const R=(a*a+b*b)/2/a,c=R-a,out=[];
+  for(const g of[1,-1])for(const x of al){const h=R-c*Math.cos(x*deg),n=[g*Math.cos(x*deg),Math.sin(x*deg)];for(const[e,z]of es)for(const f of e?[1,-1]:[1])out.push([n[0]*Math.cos(e*deg),n[1]*Math.cos(e*deg),f*Math.sin(e*deg),h*Math.cos(e*deg)+z*Math.sin(e*deg)])}
+  return top<0?[...out,...[1,-1].flatMap(g=>[1,-1].map(f=>[g*Math.cos(68*deg),0,f*Math.sin(68*deg),-top*Math.sin(68*deg)]))]:[...out,[0,0,1,top],[0,0,-1,top]]};
+// Petals about the z axis: r, m, L are the radii of root, widest part and tip, w half the width, z the heights of root, middle and tip; roll lifts one edge over the next petal.
+const spun=a=>{const c=Math.cos(a),n=Math.sin(a);return(x,y,h)=>[c*x-n*y,n*x+c*y,h]};
+const petal=(a,{r=.03,m,L,w,z,roll,th,sh,sw})=>{const P=spun(a),q=mix(z[1],z[2],sh/(L-m));return[1,-1].map(g=>hull([P(r,0,z[0]+th*.8),P(r,0,z[0]-th),P(m,0,z[1]+th),P(m,0,z[1]-th),P(L,0,z[2]),P(m*.96,g*w,z[1]+g*roll),P(m+sh,g*w*sw,q+g*roll*.6)]))};
+const small=(a,{r=.02,m,L,w,z,th,b})=>{const P=spun(a),q=mix(m,L,.6),y=mix(z[1],z[2],.6);return hull([P(r,0,z[0]),P(m,w,z[1]),P(m,-w,z[1]),P(mix(r,m,.9),0,z[1]+th),P(mix(m,L,.2),0,z[1]-b),P(L,0,z[2]),P(q,w*.55,y),P(q,-w*.55,y)])};
+const heart=(n,r,z)=>hull([...N(n).map(i=>[r*Math.cos(i*TAU/n),r*Math.sin(i*TAU/n),z*.45]),...N(n).map(i=>[r*.55*Math.cos((i+.5)*TAU/n),r*.55*Math.sin((i+.5)*TAU/n),z]),[0,0,-.06]]);
+const FLOWER=join([...N(5).flatMap(i=>petal(i*TAU/5,{w:.21,m:.29,L:.49,sh:.12,sw:.66,roll:.05,z:[-.14,-.05,.12],th:.085})),...N(5).map(i=>small((i+.5)*TAU/5,{m:.10,L:.18,w:.08,z:[-.01,.07,.12],th:.05,b:.05})),heart(5,.055,.14)]);
+const PETAL=leaf(.108,.198,[-30,30],[[0,0],[50,.031]],.063),CHIP=hull([[0,.12,0],[0,-.12,0],[.056,.015,0],[-.056,.015,0],[0,.005,.032],[0,.005,-.025]]);
+// Five petals, three and one, opening and closing; five small ones have come loose and hang over it, no two alike.
+const WOB=[.9,-.7,.35,-1,.75,-.35,1,-.6,.2,-.9],wob=(i,k=0)=>WOB[(i*3+k*7)%10];
+const lotus=t=>{const o=.675+.325*Math.sin(t),one=(a,lean,s,y)=>{const R=mul(euler(0,a,0),euler(lean,0,0));return put(size(PETAL,s),R,[0,1,2].map(j=>R[3+j]*.2*s+(j===1?y*.9:0)+R[6+j]*.045))};
+  return join([...N(5).map(i=>one(i*TAU/5,mix(.75,1.3,o),1.25,-.12)),...N(3).map(i=>one((i+.5)*TAU/3,mix(.2,.6,o),1.05,-.08)),put(size(PETAL,.8),I3,[0,.06,0]),
+    ...N(5).map(i=>{const a=(i+.5)*TAU/5+wob(i,1)*.12,r=.39+wob(i)*.02;return put(size(CHIP,1+wob(i,2)*.16),mul(euler(0,a+wob(i,2)*.4,0),euler(.75+wob(i,3)*.35,0,wob(i)*.3)),[Math.sin(a)*r,.28+wob(i,4)*.045+.025*Math.sin(t+i*TAU/3),Math.cos(a)*r])})])};
+
+/* brilliant, hourglass, four brilliants with their points together */
+const brill=(k,n=8)=>{const c=(e,o,m=n)=>N(m).map(i=>el((i+o)*TAU/m,e*deg,Math.cos(e*deg)+.02*Math.sin(Math.abs(e)*deg)));
+  return size([...c(55,0),...N(n).map(i=>el((i+.5)*TAU/n,67*deg,.355*Math.sin(67*deg)+.52*Math.cos(67*deg)*1.02)),...c(47,.5),...row(2*n,0,.985,.25),[0,1,0,.33],...c(-49,0),...c(-46,.25,2*n)],k)};
+// One crystal with a waist, the same above and below: a girdle of radius k on a cone e degrees steep, cut off at the waist w, and a belt of small sides round it.
+const HOURGLASS=(()=>{const k=.41,w=.14,e=48,y=(k-w)*Math.tan(e*deg)+.04,flip=P=>P.map(([a,b,c,h])=>[a,-b,c,h]),belt=[[.13,.07],[.195,.014],[.195,-.014],[.13,-.07]];
+  const top=[...lift([...size([...row(8,0,.985),...row(8,55,Math.cos(55*deg)+.02),...row(8,67,.355*Math.sin(67*deg)+.52*Math.cos(67*deg)*1.02,.5),...row(8,47,Math.cos(47*deg)+.015,.5),[0,1,0,.33]],k),...row(8,e-90,k*Math.sin(e*deg)),...row(8,e-93.2,k*.985*Math.sin((e-3.2)*deg),.5)],y),[0,-1,0,-.02]];
+  return join([top,flip(top),hull(belt.flatMap(([r,h])=>N(16).map(i=>cyl(r,i*TAU/16,h))))])})();
+// A brilliant with half the facets, its girdle at the origin.
+const full=k=>size([[55,0,.02],[66,.5,.052],[0,0,-.012],[-49,0,.02],[-55,.5,.012]].flatMap(([e,o,q])=>row(8,e,Math.cos(e*deg)+q,o)).concat([[0,1,0,.34]]),k);
+// At the corners of a tetrahedron, so nothing in it stands like the plates of the cube. They draw apart and close; a star between the points grows into the room
+// they leave, and one never sees through.
+const ball=t=>{const o=ss(-.55,.55,Math.sin(t*.7)),e=mix(.246,.268,o),c=mix(.095,.115,o);return join([...[[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]].map(v=>{const u=nrm(v);return put(full(.31),aim(u),u.map(x=>x*e))}),...[1,-1].map(g=>pl([[g,g,g],[g,-g,-g],[-g,g,-g],[-g,-g,g]],c/Math.sqrt(3)))])};
+
+/* black glass: barriers that grow together over cells, and locks */
+// One mass over the given cells: the largest rectangles in them, each a plate with stepped edges and cut corners, grown into each other.
+const mass=cells=>{const has=(x,y)=>cells.some(c=>c[0]===x&&c[1]===y),x1=Math.max(...cells.map(c=>c[0])),y1=Math.max(...cells.map(c=>c[1])),rs=[];
+  for(let a=0;a<=x1;a++)for(let b=0;b<=y1;b++)for(let c=a;c<=x1;c++)for(let d=b;d<=y1;d++){let ok=true;for(let x=a;x<=c;x++)for(let y=b;y<=d;y++)ok&&=has(x,y);if(ok)rs.push([a,b,c,d])}
+  const best=rs.filter(p=>!rs.some(q=>q!==p&&q[0]<=p[0]&&q[1]<=p[1]&&q[2]>=p[2]&&q[3]>=p[3])),ox=x1/2,oy=y1/2,g=.445,cc=.13;
+  const part=([a,b,c,d])=>{const L=a-ox-g,R=c-ox+g,B=b-oy-g,T=d-oy+g,out=[[0,0,-1,.14]],cut=(x,y,h,l)=>{for(const[e,z,q]of l)out.push([x*Math.cos(e*deg),y*Math.cos(e*deg),Math.sin(e*deg),(h-q)*Math.cos(e*deg)+z*Math.sin(e*deg)])},S=[[0,0,0],[40,.0,0],[62,.12,.1],[76,.17,.2]],K=[[0,0,0],[42,.0,0],[64,.12,.1]],w=Math.SQRT1_2;
+    cut(1,0,R,S);cut(-1,0,-L,S);cut(0,1,T,S);cut(0,-1,-B,S);cut(w,w,(R+T)*w-cc,K);cut(w,-w,(R-B)*w-cc,K);cut(-w,w,(T-L)*w-cc,K);cut(-w,-w,(-L-B)*w-cc,K);out.push([0,0,1,.29]);return out};
+  return{p:best.flatMap(part),parts:best.length,wide:Math.max(1,(Math.max(x1,y1)+1)*.85),cells,mid:[ox,oy]}};
+// A lock over one stone, or over two side by side (L is 1): a frame of eight bars and claws from it up and in over the stones.
+const barRing=(a,c,b,z,L=0)=>{const pts=q=>{const e=q-c*q/a;return[[q,-e],[q,e],[e,q],[-e,q],[-q,e],[-q,-e],[-e,-q],[e,-q]].map(([x,y])=>[x+Math.sign(x)*L/2,y])},O=pts(a),I=pts(b),M=pts((a*.45+b*.55));
+  return O.map((A,k)=>{const n=(k+1)%8,B=O[n],p=I[k],q=I[n];return hull([[...A,0],[...B,0],[...p,0],[...q,0],[...M[k],z],[...M[n],z],[...M[k],-z],[...M[n],-z]])})};
+const claw=(a,c=[0,0,0])=>{const P=(r,w,z)=>[Math.cos(a)*r-Math.sin(a)*w+c[0],Math.sin(a)*r+Math.cos(a)*w+c[1],z+c[2]];return hull([P(.15,0,.30),P(.50,.085,.02),P(.50,-.085,.02),P(.44,0,.20),P(.42,0,-.04)])};
+const cage=L=>({...join([...barRing(.455,.17,.335,.12,L),...[45,135,225,315].map(a=>claw(a*deg,[Math.sign(Math.cos(a*deg))*L/2,0,0])),...(L?[1,-1].flatMap(f=>[1,-1].map(g=>claw(f*PI/2+g*f*.30,[g*-.02,f*-.05,0]))):[])]),wide:L?1.7:1,cells:L?[[0,0],[1,0]]:[[0,0]],mid:[L/2,0]});
+
+// pull: the light of a body of many parts would scatter over the tray, so it is drawn in towards the middle. sway: it rocks by so much where others turn round.
+// ink: black glass, and how much of what it mirrors shows. lit: the colour of its light on the tray. whole: it keeps the size it is built in, one to a cell, and stands still.
+// cells: the cells it covers, mid: their middle, wide: how much wider its pictures are than those of a stone.
+const AQUA={rgb:[.03,.74,.93]},LIME={rgb:[.62,.93,.05],low:[.22,.62,.0]},CLEAR={rgb:[.80,.90,.97],low:[.38,.55,.80]},INK={tier:0,whole:1,rot:[0,0,0],rgb:[.17,.13,.27],low:[.008,.006,.016],ink:1,lit:[.20,.13,.34]},LOCK={...INK,rgb:[.07,.055,.11],ink:.45};
+BODY.push(
+  {name:'Drop',tier:0,fit:.74,...AQUA,rot:[.12,.2,0],p:drop(8)},
+  {name:'Crown',tier:1,one:1,pull:.6,...AQUA,rot:[.20,.08,0],...CROWN},
+  {name:'Antiprism of drops',tier:2,sway:.10,fit:1.04,pull:.6,...AQUA,rot:[.28,.22,0],...moving(antiprism)},
+  {name:'Leaf',tier:0,...LIME,rot:[-.2,.25,-.62],p:leaf(.25,.5,[-42,-22,0,22,42],[[0,0],[40,.045],[58,.105]],-.185)},
+  {name:'Flower',tier:1,sway:.14,fit:.94,pull:.6,...LIME,rot:[-.36,0,0],...FLOWER,make:t=>put(FLOWER.p,euler(0,0,t*.25))},
+  {name:'Lotus',tier:2,den:1.3,fit:1.15,pull:.6,...LIME,rot:[.62,.2,0],...moving(lotus)},
+  {name:'Brilliant',tier:0,den:.6,fit:.82,...CLEAR,rot:[.42,.2,0],p:put(brill(.45),I3,[0,.09,0])},
+  {name:'Hourglass',tier:1,den:.6,calm:1.15,pull:.6,...CLEAR,rot:[.10,.2,0],...HOURGLASS},
+  {name:'Four brilliants',tier:2,den:.7,pull:.6,...CLEAR,rot:[.2,.3,0],...moving(ball)},
+  ...[[[0,0]],[[0,0],[1,0],[2,0]],[[0,0],[0,1],[0,2],[1,0]],[[0,0],[1,0],[0,1],[1,1]],[[1,0],[1,1],[1,2],[0,1],[2,1]]].map((c,i)=>({name:'Block '+(i+1),one:1,...INK,...mass(c)})),
+  {name:'Lock',...LOCK,...cage(0)},
+  {name:'Lock over two',...LOCK,...cage(1)});
+}
+const inUse=BODY.filter((b,i)=>bench||i<NC||i>=3*NC);
 
 /* ---------- shaders: GLSL ES 3.00, every texture is drawn here ---------- */
 const HEAD=`#version 300 es
@@ -208,7 +304,7 @@ const REACH=1.2; // half the side of a pool picture in cells
 const QUAD=`in vec2 aQ;`,PROJ=`uniform vec4 uView;uniform float uD;
 vec4 proj(vec3 p){float w=1.-p.z/uD;return vec4(uView.xy*w+p.xy*uView.zw,-p.z*.05*w,w);}`;
 // What every traced glass needs: how much a face reflects, and the way from light to colour.
-const GLASS=`uniform vec3 uRgb,uDeepC,uPureC,uPaleC;uniform float uDen,uReal,uClear,uDim,uSpread,uR0,uN2;
+const GLASS=ink=>`${ink?'uniform vec3 uLow;uniform float uInk;':''}uniform vec3 uRgb,uDeepC,uPureC,uPaleC;uniform float uDen,uReal,uClear,uDim,uSpread,uR0,uN2;
 float fres(float c){c=1.-clamp(c,0.,1.);float c2=c*c;return uR0+(1.-uR0)*c2*c2*c;}
 // Crystals do not see the room. They stand in their own light tent: white behind, black cards, the same lamps.
 // So the refraction is real and sharp, but nothing of the background shows in it.
@@ -217,8 +313,10 @@ float luma(vec3 c){return dot(c,vec3(.3,.55,.15));}
 // Brightness of the traced light picks a step of the body's own palette: deep, pure, pale, white (the colours come from inks() below).
 // uDim: how little light the glass passes on. Most facets go deep and only those that catch a lamp stay bright.
 // By day it is off: real glass is vivid. Neon came from pale, whitish bright facets and a halo, so pale stays close to the colour.
-vec3 tone(vec3 t){float l0=luma(t),l=mix(l0,l0*l0*.95,uDim);vec3 c=l<.42?mix(uDeepC,uPureC,smoothstep(.0,.42,l)):mix(uPureC,uPaleC,smoothstep(.42,1.05,l));
-  if(l>1.2)c=mix(c,vec3(1),smoothstep(1.2,2.4,l)*.9);return c+clamp(t-l0,-.3,.3)*uSpread;}
+${ink?`// Black glass stays dark up to a bright light and then goes to white, with the colours of the light in it.
+vec3 tone(vec3 t){float l=luma(t);return mix(mix(uLow,uRgb,smoothstep(.45,1.25,l)),vec3(1),smoothstep(1.25,2.2,l)*.95)+clamp(t-l,-.35,.35)*mix(1.5,1.2,uDim)*smoothstep(.1,.5,l);}`
+:`vec3 tone(vec3 t){float l0=luma(t),l=mix(l0,l0*l0*.95,uDim);vec3 c=l<.42?mix(uDeepC,uPureC,smoothstep(.0,.42,l)):mix(uPureC,uPaleC,smoothstep(.42,1.05,l));
+  if(l>1.2)c=mix(c,vec3(1),smoothstep(1.2,2.4,l)*.9);return c+clamp(t-l0,-.3,.3)*uSpread;}`}
 // The end of the glass: c is the cosine between the ray m and the normal n. Does light get out? Then x is its way, and g the share that stays inside.
 bool gets(vec3 m,vec3 n,float c,out vec3 x,out float g){float k=1.-uN2*(1.-c*c);x=n;g=1.;if(k<=0.)return false;k=sqrt(k);x=uLook.x*m+(k-uLook.x*c)*n;g=fres(k);return true;}
 // Light along x, out through a face with normal n, its colours parted. R turns both into the scene.
@@ -358,9 +456,9 @@ void main(){
 glow:[`${QUAD}${PROJ}uniform vec2 uPos;uniform float uHot;out vec2 vP;void main(){vP=aQ;gl_Position=proj(vec3(uPos+vec2(.07,-.13)*(1.-uHot)+aQ*(.78+uHot*.9),-.6));}`,
 `in vec2 vP;out vec4 o;uniform vec3 uRgb;uniform float uFade,uHot;void main(){float r=length(vP),s=smoothstep(1.,.15,r),c=uHot*smoothstep(mix(.26,.62,uHot),.0,length(vP-vec2(.16,-.26)*(1.-uHot)));
   o=vec4((mix(vec3(.3,.42,.5),uRgb,.3)*s*mix(.1,.015,uNight)+uRgb*c*c*mix(.2+.26*uHot,.06+.2*uHot,uNight))*(1.-uHot*.4),s*mix(.42,.6,uNight)*(1.-uHot*.9))*uFade;}`],
-// Bodies traced from the eye, each into its own small picture: stone is a body of one convex part, gem one of many.
-...Object.fromEntries([['stone',true],['gem',false]].map(([name,one])=>[name,[SHEET,`in vec2 vP;flat in mat3 vR;flat in vec3 vCam;flat in float vPix;out vec4 o;
-uniform float uD,uStep,uIn,uEdge;uniform vec3 uRim;uniform int uTaps,uFuse,uSee;uniform sampler2D uOne;${GLASS}${SOLID(one)}
+// Bodies traced from the eye, each into its own small picture: stone is a body of one convex part, gem one of many; jet and jets are the same in black glass.
+...Object.fromEntries([['stone',true],['gem',false],['jet',true,true],['jets',false,true]].map(([name,one,ink])=>[name,[SHEET,`in vec2 vP;flat in mat3 vR;flat in vec3 vCam;flat in float vPix;out vec4 o;
+uniform float uD,uStep,uIn,uEdge;uniform vec3 uRim;uniform int uTaps,uFuse,uSee;uniform sampler2D uOne;${GLASS(ink)}${SOLID(one)}
 // Finished colour of one ray. Samples are averaged after toning: averaged before, a bright facet keeps a jagged edge.
 vec4 ray(vec2 q){
   vec3 v=normalize(vec3(q,-uD))*vR,n,w,x;float t,c;int a=first(vCam,v,-1,t,n);if(a<0)return vec4(0);
@@ -379,13 +477,13 @@ vec4 ray(vec2 q){
     m-=2.*c*w;}
   // What is still inside after six turns.
   if(j==6){vec3 e=thr*light(vR*m)*.8;g3+=e*exp(-.3*uDen*uLook.z*len);if(uReal>0.)o+=e*exp(-ab*len);}
-  g3=mix(vec3(.5),g3,uClear)+.16*dot(vR*n,SUN);vec3 k=tone(g3)+lampsAt(rf)*(.09+.9*f);
+  g3=mix(vec3(.5),g3,uClear)+.16*dot(vR*n,SUN);vec3 k=tone(g3)+lampsAt(rf)*(.09+.9*f);${ink?'k+=min(light(rf)*(f*1.3+.04)+lampsAt(rf)*.12,vec3(.3))*uInk;':''}
   return vec4(film(uReal>0.?mix(k,o,uReal):mix(k,uRim,line*.35)),1);}
 ${PASSES('ray')}`]])),
 // The breaking prism, or a stone. It is a set of convex cells cut from the body around seeds near an impact; before it breaks they fit together exactly.
 // Two programs: crack while it holds together, apart for the pieces of the prism.
 ...Object.fromEntries([['crack',true],['apart',false]].map(([name,one])=>[name,[SHEET,`in vec2 vP;flat in mat3 vR;flat in vec3 vCam;flat in float vPix;out vec4 o;
-uniform float uD,uStep;uniform int uTaps;uniform sampler2D uOne;${GLASS}${CELL}${RELIEF}${one?JOINED:APART}
+uniform float uD,uStep;uniform int uTaps;uniform sampler2D uOne;${GLASS()}${CELL}${RELIEF}${one?JOINED:APART}
 ${one?`uniform float uGrow,uW0;uniform uvec4 uOn;uniform sampler2D uGap;
 bool has(uvec4 s,int f){return (s[f>>5]>>uint(f&31)&1u)==1u;}
 // How wide the crack of face f is at q, in microns: nothing ahead of its front, a few tenths of a micron just behind it, then wide open. early: see scar.
@@ -483,7 +581,7 @@ void main(){o=textureLod(uTex,vU,0.);if(vH.y>0.)o.rgb+=textureLod(uHalo,vU,0.).r
 // Broken faces keep their streaks and ripples, and fresh edges catch the light. They are drawn from far to near, without the faces that look away.
 shard:[`${PROJ}in vec3 aP,aN,aI;uniform mat3 uM[16];uniform vec4 uC[16];out vec3 vX;flat out vec3 vN,vCam;flat out ivec2 vI;
 void main(){vI=ivec2(aI.xy);vX=aP;vN=aN;vec4 C=uC[vI.x];vCam=(vec3(0,0,uD)-C.xyz)*uM[vI.x]/C.w;gl_Position=dot(aN,vCam)>aI.z?proj(uM[vI.x]*aP*C.w+C.xyz):vec4(2,2,2,1);}`,
-`in vec3 vX;flat in vec3 vN,vCam;flat in ivec2 vI;out vec4 o;uniform mat3 uM[16];uniform float uD;uniform int uTaps;${GLASS}${CELL}${RELIEF}
+`in vec3 vX;flat in vec3 vN,vCam;flat in ivec2 vI;out vec4 o;uniform mat3 uM[16];uniform float uD;uniform int uTaps;${GLASS()}${CELL}${RELIEF}
 vec3 shard(vec3 p,float edge){
   mat3 R=uM[vI.x];vec3 v=normalize(p-vCam),n=vI.y<0?vN:relief(vN,(vI.y&1)==0,scar(vI.y>>1,p).xyz),w,x;if(dot(n,v)>-.02)n=vN;
   float f=fres(-dot(n,v)),thr=1.-f,len=0.,c,g;
@@ -507,17 +605,17 @@ cast:[`${QUAD}${PROJ}uniform vec4 uP[16];uniform float uZ;out vec2 vP;out float 
 // What a stone does to the light on the tray, as a small picture of its own: colour is the light it gathers there, alpha the shadow, where light would
 // have come without the stone. The light is one soft spot: only rays that go straight through count, wide and overlapping. Those thrown about
 // inside would leave sideways as specks that seem to belong to no stone. uLit: above 0 for the light, below for the shadow, and how strong one ray is.
-...Object.fromEntries([['pool',true],['pools',false]].map(([name,one])=>[name,[`uniform mat3 uR;uniform vec3 uRgb,uMid;uniform float uPx,uLit,uPull;${SOLID(one)}${SUNRAY}
-void main(){vec3 o,n;ray0(uRays,.56,L,o);int w=uLit>0.?gl_InstanceID:3;vec3 p=o*uR-uMid,m=-L*uR;float near,c,e=1.;int a=first(p,m,-1,near,n);
+...Object.fromEntries([['pool',true],['pools',false]].map(([name,one])=>[name,[`uniform mat3 uR;uniform vec3 uRgb,uMid;uniform float uPx,uLit,uPull,uWide;${SOLID(one)}${SUNRAY}
+void main(){vec3 o,n;ray0(uRays,.56*uWide,L,o);int w=uLit>0.?gl_InstanceID:3;vec3 p=o*uR-uMid,m=-L*uR;float near,c,e=1.;int a=first(p,m,-1,near,n);
   if(a<0)return;p+=m*near;vec3 q=uR*(p+uMid),d=-L;
   if(w<3){float ior=1.13+.012*float(w);e-=fr(-dot(n,m),ior);m=refract(m,n,1./ior);p-=n*.004;
     p+=m*leave(p,m,a,n,c);vec3 x=refract(m,-n,ior);if(dot(x,x)<.01)return;e*=1.-fr(dot(x,n),ior);q=uR*(p+uMid);d=uR*x;if(d.z>-.1)return;}
-  vec2 mid=-uSun.xy/uSun.z*.6,at=q.xy+d.xy*(q.z+.6)/-d.z;if(w<3)at=mid+(at-mid)*uPull;gl_Position=vec4(at/REACH,0,1);gl_PointSize=uPx;
+  vec2 mid=-uSun.xy/uSun.z*.6,at=q.xy+d.xy*(q.z+.6)/-d.z;if(w<3)at=mid+(at-mid)*uPull;gl_Position=vec4(at/(REACH*uWide),0,1);gl_PointSize=uPx;
   vC=(w==3?vec4(0,0,0,.055*(.35+.65*uSunC.g)):vec4(uSunC*uRgb*mix(vec3(.333),vec3(w==0,w==1,w==2),.3)+.004,0)*e*.045*(1.-smoothstep(.12,.46,length(at-mid))))*abs(uLit);}`,
 `in vec4 vC;out vec4 o;void main(){vec2 q=gl_PointCoord*2.-1.;float k=max(1.-dot(q,q),0.);o=vC*k*k;}`]])),
-// That picture laid on the tray.
-under:[`${QUAD}${PROJ}uniform vec4 uAt[${BATCH}];uniform vec3 uTint[${BATCH}];uniform vec2 uGrid;out vec2 vU,vP;flat out vec4 vT;void main(){vec4 a=uAt[gl_InstanceID];int i=int(a.w),c=int(uGrid.x);vP=aQ*REACH;vT=vec4(uTint[gl_InstanceID],a.z);vU=(vec2(i%c,i/c)+aQ*.5+.5)/uGrid;gl_Position=proj(vec3(a.xy+vP,-.6));}`,
-`in vec2 vU,vP;flat in vec4 vT;out vec4 o;uniform sampler2D uTex;void main(){vec4 t=texture(uTex,vU);float r=length(vP),a=min(t.a,1.)*.5+smoothstep(.55,.1,r)*.14;vec3 c=t.rgb*smoothstep(REACH,REACH*.8,max(abs(vP.x),abs(vP.y)));float m=max(c.r,max(c.g,c.b));c*=(1.-exp(-m*5.))/max(m,1e-3);m=max(c.r,max(c.g,c.b)); // bright light keeps its colour
+// That picture laid on the tray. A mass over several cells has a wider one and throws only its shadow.
+under:[`${QUAD}${PROJ}uniform vec4 uAt[${BATCH}];uniform vec4 uTint[${BATCH}];uniform vec2 uGrid;out vec2 vU,vP;flat out vec4 vT;flat out float vWide;void main(){vec4 a=uAt[gl_InstanceID],b=uTint[gl_InstanceID];int i=int(a.w),c=int(uGrid.x);vWide=b.w;vP=aQ*REACH*b.w;vT=vec4(b.rgb,a.z);vU=(vec2(i%c,i/c)+aQ*.5+.5)/uGrid;gl_Position=proj(vec3(a.xy+vP,-.6));}`,
+`in vec2 vU,vP;flat in vec4 vT;flat in float vWide;out vec4 o;uniform sampler2D uTex;void main(){vec4 t=texture(uTex,vU);float one=step(vWide,1.),r=length(vP),a=min(t.a,1.)*.5+smoothstep(.55,.1,r)*.14*one;vec3 c=t.rgb*one*smoothstep(REACH,REACH*.8,max(abs(vP.x),abs(vP.y)));float m=max(c.r,max(c.g,c.b));c*=(1.-exp(-m*5.))/max(m,1e-3);m=max(c.r,max(c.g,c.b)); // bright light keeps its colour
   o=vec4(mix(vec3(.26,.33,.42),vT.rgb*.8,.55)*a*.75+c*mix(.62,.8,uNight),a+(1.-a)*m*.3)*vT.a;}`],
 // The same through the prism onto the wall behind it, in nine colours: a rainbow, cut to pieces as the prism is.
 ...Object.fromEntries([['fan',true],['fans',false]].map(([name,one])=>[name,[`${PROJ}${CELL}${one?JOINED:APART}uniform mat3 uR;uniform int uWhole;uniform float uGrow,uPx,uLit;${SUNRAY}
@@ -555,10 +653,10 @@ const cv=$('gl'),gl=cv.getContext('webgl2',{antialias:false,depth:false,alpha:fa
 if(!gl){document.body.textContent='This prototype needs WebGL 2. Open it in a current Chrome, Safari or Firefox.';throw Error('no webgl2')}
 // A phone may take the graphics away from an app in the background. When it gives them back, start again.
 cv.addEventListener('webglcontextlost',e=>e.preventDefault());cv.addEventListener('webglcontextrestored',()=>location.reload());
-// All programs are handed over first and asked about only then, so that the driver can build them side by side. Those for bodies of many parts only if there are any.
-const PR={},several=inUse.some(b=>b.parts>1);
+// All programs are handed over first and asked about only then, so that the driver can build them side by side. Those for bodies of many parts and for black glass only if there are any.
+const PR={},several=inUse.some(b=>b.parts>1),black=inUse.some(b=>b.ink),need={gem:several,pools:several,jet:black,jets:black};
 for(const[name,[vs,fs]]of Object.entries(SRC)){
-  if(!several&&(name==='gem'||name==='pools'))continue;
+  if(need[name]===false)continue;
   const p=gl.createProgram(),H=[[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]].map(([t,s])=>{const h=gl.createShader(t);gl.shaderSource(h,HEAD+`const float REACH=${REACH.toFixed(4)};\n`+s);gl.compileShader(h);gl.attachShader(p,h);return h});
   ['aQ','aP','aN','aI'].forEach((n,i)=>gl.bindAttribLocation(p,i,n));gl.linkProgram(p);PR[name]={p,H,u:{}};
 }
@@ -631,7 +729,7 @@ const lowOf=c=>c.map(x=>(x+.02)**1.75);
 // The second stage is a size up and keeps turning: rank shows in size and motion, not in light. Planes are scaled to the size when they are told to the tracer.
 for(const b of inUse){b.low??=lowOf(b.rgb);b.p??=b.make(0);b.part=partsOf(b);for(const q of b.part)if(q.stiff)q.V=cornersOf(solidOf(b.p.slice(q.from,q.to))).map(v=>sub(v,q.c));b.seen=seen(b)[0];b.reach=far(b)}
 const unit=BODY.slice(0,NC).reduce((a,b)=>a+b.seen,0)/NC;
-for(const b of inUse){const i=BODY.indexOf(b);b.den??=1;b.tier=i<3*NC?i/NC|0:0;b.big=i<3*NC?Math.min(.76*[1.12,1.2,1.27][b.tier]*unit/b.seen,.48/b.reach)*(b.fit||1):1;b.den/=b.big;b.z=1.1/(b.reach*b.big);b.rim=b.rgb.map(x=>(x+.02)**1.8*.42)}
+for(const b of inUse){const i=BODY.indexOf(b);b.den??=1;b.tier??=i<3*NC?i/NC|0:0;b.big=i!==3*NC&&!b.whole?Math.min(.76*[1.12,1.2,1.27][b.tier]*unit/b.seen,.48/b.reach)*(b.fit||1):1;b.den/=b.big;b.z=1.1/(b.reach*b.big);b.rim=b.rgb.map(x=>(x+.02)**1.8*.42)}
 // One chart for a convex piece: planes P seen from its middle c, drawn at x, y of the sheet at hand, z texels wide; or on the sides of a cube.
 const planes=(P,c)=>({uPl:P.flatMap(p=>[p[0],p[1],p[2],p[3]-dot(p,c)]),uN:P.length});
 const chart=(P,c,x,y,z)=>{gl.viewport(x,y,z,z);use('chart',{...planes(P,c),uSide:-1,uTile:[x,y,z]});rect()};
@@ -752,7 +850,18 @@ const NX=6,NY=NC,stone=(k,x,y)=>({k,x,y,tip:[0,0,0,0,0],tv:[0,0,0,0,0],pose:[],q
 const board={D:16,fit:[NX+.75,NY+.75],half:[.62,.62],cols:NX,rows:NY,drift:.0075,push:1.1,near:1.1,fine:()=>Math.min(1,2.5/dpr()),st:[...Array(NX*NY)].map((_,i)=>{const x=i%NX,y=i/NX|0,c=[3,0,2,4,1],o=y*2%3,four=x>=o&&x<o+4,star=x===(o?0:5),k=four?c[y]:c[(y+(star?3:2))%NC]+(star?NC:2*NC);return Object.assign(stone(k,x-(NX-1)/2,y-(NY-1)/2),{row:four?y:-1})})};
 const menu={D:7,fit:[2.3,2.9],half:[3,3.6],cols:1,drift:.0015,push:.1,near:0,fine:()=>Math.min(1,2/dpr()),st:[stone(3*NC,0,0)]}; // its picture has room for shards on their way out, as far as the screen goes
 // The game: every stone of the table has its own place in the sheet.
-const GX=6,GY=8,CELLS=GX*GY,table={...board,fit:[GX+.75,GY+.75],cols:GX,rows:GY,push:.7,st:[...Array(CELLS)].map(()=>Object.assign(stone(0,0,0),{off:true}))},home=bench?board:table;
+const GX=6,GY=8,CELLS=GX*GY,table={...board,fit:[GX+.75,GY+.75],cols:GX,rows:GY,push:.7,st:[...Array(CELLS)].map(()=>Object.assign(stone(0,0,0),{off:true}))};
+// The table of concepts: the new families in their three stages, and below them how they might stand in the game, with black masses and a lock over two stones.
+const layout=()=>{
+  const L=Array.from({length:36},()=>Object.assign(stone(0,0,0),{off:true})),busy=new Set(),at=(k,x,y,size=1)=>Object.assign(stone(k,x-(GX-1)/2,y-(GY-1)/2),{size}),first=3*NC+1;
+  // The masses have the first six rows of the sheet, three by three places each.
+  [['Block 3',0,2,1],['Block 2',2,4,1],['Block 4',4,1,1],['Lock over two',3,0,1.03]].forEach(([n,x,y,size],i)=>{const k=BODY.findIndex(b=>b.name===n),{cells,mid}=BODY[k];
+    for(const[u,v]of cells)busy.add(x+u+(y+v)*GX);L[[0,3,18,21][i]]=at(k,x+mid[0],y+mid[1],size)});
+  for(let i=0;i<9;i++)L.push(at(first+i,i%3*2+.5,GY-1-(i/3|0)));
+  // The rest by chance, from the first stages of all eight colours. The two under the lock are a little smaller.
+  let q=5;for(let c=0;c<5*GX;c++)if(!busy.has(c)){q=q*16807%2147483647;L.push(at([0,1,2,3,4,first,first+3,first+6][q%8],c%GX,c/GX|0))}
+  L.push(at(first+3,3,0,.8),at(4,4,0,.8));while(L.length%GX)L.push(Object.assign(stone(0,0,0),{off:true}));return L};
+const home=concepts?{...board,fit:table.fit,rows:GY,st:layout()}:bench?board:table;
 const dpr=()=>Math.min(devicePixelRatio||1,3);let scene=home;
 $('what').onclick=()=>{prism=!prism;$('what').textContent=prism?'Crystals':'Prism';$('hit').classList.toggle('away',!prism)};
 $('crack').oninput=e=>{look.crack=+e.target.value};
@@ -919,9 +1028,10 @@ const ease=(a,b,k)=>Math.abs(b-a)<.002?b:a+(b-a)*Math.min(1,k);
 // Every stone sways on its own beat. A wave of light also crosses the board and rocks two stones in five a little more.
 const STEP=.4,ROCK=1.8;
 function pose(s,i){
-  const w=look.idle,[a,b]=[0,1].map(i=>s.tip[i]+tilt[i]*.34);if(scene===menu)return[.13+turn[1]+a+Math.sin(T*.7)*.015*w,turn[0]+b+T*.125*w,0,0,crack];
+  const w=look.idle,B=BODY[s.k],[a,b]=[0,1].map(i=>s.tip[i]+tilt[i]*.34);if(scene===menu)return[.13+turn[1]+a+Math.sin(T*.7)*.015*w,turn[0]+b+T*.125*w,0,0,crack];
+  if(B.whole)return[0,0,0,0];
   const X=(scene.cols-1)/2,Y=(scene.rows-1)/2,WAVE=STEP*(X+Y)*2+ROCK+.4,n=Math.floor(T/WAVE),x=X+(n%2?-s.px:s.px),y=Y+(n%4>1?-s.py:s.py),u=(i*2+n*2+(i/scene.cols|0))%5<2?ss(0,1,(T-n*WAVE-(x+y)*STEP)/ROCK):0,r=Math.sin(u*TAU)*w;
-  return[a,b,Math.sin(i*2.4+T*(.8+i%3*.1)*!!w)*mix(.11,.17,w)+r*.1,Math.cos(i*1.7+T*(.95-i%4*.08)*!!w)*mix(.17,.27,w)+r*.22+s.spin+[0,.45,.25][BODY[s.k].tier]*T*w,...BODY[s.k].make?[T*w+i*1.3]:[]];
+  return[a,b,Math.sin(i*2.4+T*(.8+i%3*.1)*!!w)*mix(.11,.17,w)+r*.1,Math.cos(i*1.7+T*(.95-i%4*.08)*!!w)*mix(.17,.27,w)+r*.22+s.spin+(B.sway?Math.sin(T*.6+i)*B.sway:[0,.45,.25][B.tier]*T)*w,...B.make?[T*w+i*1.3]:[]];
 }
 // A finger pushes the point it touches away from you: that side goes down, the far side comes up. Stones next to it lean in.
 function tip(s,dt){
@@ -932,24 +1042,26 @@ function tip(s,dt){
 function spring(s,t,dt){
   let on=false;t.forEach((g,i)=>{if(Math.abs(g-s.tip[i])+Math.abs(s.tv[i])<1e-3){s.tip[i]=g;s.tv[i]=0;return}on=true;for(let k=0;k<3;k++){s.tv[i]+=((g-s.tip[i])*320-s.tv[i]*19)*dt/3;s.tip[i]+=s.tv[i]*dt/3}});return on;
 }
-for(const o of[board,menu,table])o.low=1; // how sharp turning bodies are
+for(const o of[home,menu])o.low=1; // how sharp turning bodies are
 const POOL=96; // pixels to a pool picture
 let many=24,most=CELLS,ready=0,traced=0,owed=false,shown=0,softAt=0,rays=0,perSecond=0,keyLight='',keyRev='',keyBack='',keyFront='';
 // Many quads in as few calls as the shader's arrays allow. L: one entry for each, as an object of numbers for the arrays.
 const batch=(L,n,draw=rect)=>{for(let i=0;i<L.length;i+=n){const P=L.slice(i,i+n),u={};for(const k in P[0])u[k]=P.flatMap(p=>p[k]);set(u);draw(P.length)}};
+// Places of the sheet that the picture of a body takes, across and up: one, or three for a wide mass. Its places are kept free of other stones.
+const span=b=>b.wide>1?3:1;
 function trace(list,w,h,u){ // list of [stone, pose, taps, density]
   const pr=scene===menu,a=scene.cols;if(pr)BRK??=breakPrism(Math.round(look.pattern));
   const glass=pr?[.86,.95,.98].map((x,i)=>mix(x,[.16,.38,.44][i],night)):0,ink=b=>pr?inks(glass,lowOf(glass),mix(.5,.35,night),0):inks(b.rgb,b.low,mix(.3,.4,night),night);
   // Stones that one call can draw together: the same still body, as sharp as each other. One that changes its shape or cracks goes alone.
-  const groups=new Map(),puts=[];list.forEach(([s,q,taps,den],n)=>{const i=scene.st.indexOf(s),b=BODY[s.k],B=pr?BRK:s.cut,crack=!!B&&!intact(B,q[4]),key=crack||b.make?'#'+n:[s.k,taps,den,!!B]+'';
-    const x=i%a*w,y=(i/a|0)*h,pw=2*Math.round(w*den/2),ph=2*Math.round(h*den/2);if(!groups.has(key))groups.set(key,{b,B,crack,taps,q,L:[]});
+  const groups=new Map(),puts=[];list.forEach(([s,q,taps,den],n)=>{const i=scene.st.indexOf(s),b=BODY[s.k],f=span(b),B=pr?BRK:s.cut,crack=!!B&&!intact(B,q[4]),key=crack||b.make?'#'+n:[s.k,taps,den,!!B]+'';
+    const x=i%a*w,y=(i/a|0)*h,pw=2*Math.round(w*f*den/2),ph=2*Math.round(h*f*den/2);if(!groups.has(key))groups.set(key,{b,B,crack,taps,q,L:[]});
     // Stones cover only a part of their picture; a stone new in its place, or of another sharpness, has the whole of it wiped.
-    const disc=pr||B||!s.q||s.den!==den?2:b.reach/(w/2/u)+4/pw;groups.get(key).L.push({uPut:[x,y,pw,ph],uTurn:pr?euler(q[0],q[1],0):turnOf(b,q),uDisc:disc});puts.push({uPut:[x/4,y/4,w/4,h/4]});rays+=pw*ph*(disc>1?1:.8284*disc*disc);s.pose=q;s.q=taps>4?2:1;s.den=den;s.at=T});
+    const disc=pr||B||!s.q||s.den!==den?2:b.reach/(w*f/2/u)+4/pw;groups.get(key).L.push({uPut:[x,y,pw,ph],uTurn:pr?euler(q[0],q[1],0):turnOf(b,q),uDisc:disc});puts.push({uPut:[x/4,y/4,w*f/4,h*f/4]});rays+=pw*ph*(disc>1?1:.8284*disc*disc);s.pose=q;s.q=taps>4?2:1;s.den=den;s.at=T});
   lights[pr?1:0].tex(1);
   for(const o of[one,atlas]){into(o);if(o===atlas)one.tex(0);else gl.invalidateFramebuffer(gl.FRAMEBUFFER,[gl.COLOR_ATTACHMENT0]); // nothing of the last time is needed
-    for(const{b,B,crack,taps,q,L}of groups.values()){const z=crack&&!pr?b.z:1,step=pr&&taps<5?2:1,c=o===one?step:1; // a breaking stone is traced in the units of its cut
-      use(crack?q[4]>1?'apart':'crack':b.part.length>1?'gem':'stone',{...ink(b),uD:scene.D*z,uOne:0,uLight:1,uGap:6,uLamps:7,uSheet:[o.w,o.h],uHalf:[w/2/u*b.big*z,h/2/u*b.big*z],uMid:[0,0,0],uStep:step,uTaps:o===one?0:taps,
-        uReal:pr?.5:0,uRim:b.rim,uDen:pr?.5:b.den/z,uClear:look.clear*(b.calm||1),uIn:B?0:.025,uEdge:B||b.one?0:1,uFuse:b.one?3:1,uSee:b.see?1:0});
+    for(const{b,B,crack,taps,q,L}of groups.values()){const z=crack&&!pr?b.z:1,f=span(b),step=pr&&taps<5?2:1,c=o===one?step:1; // a breaking stone is traced in the units of its cut
+      use(crack?q[4]>1?'apart':'crack':(b.ink?['jet','jets']:['stone','gem'])[+(b.part.length>1)],{...ink(b),uInk:b.ink,uLow:b.low,uD:scene.D*z,uOne:0,uLight:1,uGap:6,uLamps:7,uSheet:[o.w,o.h],uHalf:[w*f/2/u*b.big*z,h*f/2/u*b.big*z],uMid:[0,0,0],uStep:step,uTaps:o===one?0:taps,
+        uReal:pr?.5:0,uRim:b.rim,uDen:pr?.5:b.den/z,uClear:look.clear*(b.calm||1),uIn:B?0:.025,uEdge:B||b.one?0:1,uFuse:b.one?b.whole?9:3:1,uSee:b.see?1:0});
       set(crack?breakAt(B,q[4],T*look.idle):body3(b,q[4]));if(o===atlas)one.tex(0);batch(c>1?L.map(l=>({...l,uPut:l.uPut.map(x=>x/c)})):L,BATCH,discs)}}
   for(const[o,from,sum]of[[low,atlas,0],[halo,low,1]]){into(o);from.tex(0);use('small',{uTex:0,uSum:sum,uSheet:[o.w,o.h]});batch(puts,BATCH);if(!sum)low.mip()}
   if(pr)return;
@@ -957,9 +1069,9 @@ function trace(list,w,h,u){ // list of [stone, pose, taps, density]
   const stale=list.filter(([s,q])=>!s.cut&&!(s.lit&&s.lit.every((x,j)=>Math.abs(x-q[j])<.02)));if(!stale.length)return;
   into(pool,true);gl.blendFunc(gl.ONE,gl.ONE);gl.enable(gl.SCISSOR_TEST);gl.clearColor(0,0,0,0);gl.bindVertexArray(bare);
   for(const[s,q]of stale){const i=scene.st.indexOf(s),b=BODY[s.k],x=i%a*POOL,y=(i/a|0)*POOL;s.lit=q;gl.scissor(x,y,POOL,POOL);gl.viewport(x,y,POOL,POOL);gl.clear(gl.COLOR_BUFFER_BIT);
-    use(b.part.length>1?'pools':'pool',{uR:turnOf(b,q),uRgb:b.rgb,uPull:1});set(body3(b,q[4]));
-    // Rays across the picture, how wide each spot is, how strong: for the shadow, then in three colours for the light.
-    for(const[n,wide,lit,times]of[[32,.0595,-2.75,1],[18,.0997,2,3]]){set({uRays:n,uLit:lit,uPx:POOL/REACH*wide});gl.drawArraysInstanced(gl.POINTS,0,n*n,times);rays+=n*n*times}}
+    use(b.part.length>1?'pools':'pool',{uR:turnOf(b,q),uRgb:b.lit||b.rgb,uPull:b.pull||1,uWide:b.wide||1});set(body3(b,q[4]));
+    // Rays across the picture, how wide each spot is, how strong: for the shadow, then in three colours for the light, softer for a body that would scatter it.
+    for(const[n,wide,lit,times]of[[32,.0595,-2.75,1],b.pull?[14,.171,1.125,3]:[18,.0997,2,3]]){set({uRays:n,uLit:lit,uPx:POOL/REACH*wide});gl.drawArraysInstanced(gl.POINTS,0,n*n,times);rays+=n*n*times}}
   gl.disable(gl.SCISSOR_TEST);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.bindVertexArray(null);
 }
 function draw(dt){
@@ -970,9 +1082,9 @@ function draw(dt){
   if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H;dirty=true}
   if(!byHand)look.hour=clock();if(Math.abs(look.hour-sky.hour)>1/60)setSky(look.hour);
   shared={uNight:night,uDusk:sky.dusk,uSun:sky.dir,uWin:sky.win,uSunC:sky.col,uLook:[look.ior,look.disp,look.dens],uR0:((look.ior-1)/(look.ior+1))**2,uN2:look.ior**2,uW0:Math.sqrt(look.ior**2-1),uRes:[W,H],uFade:1};
-  // Light depends on the sliders and the sky, the pictures of the stones on the sliders and their size.
+  // Light depends on the sliders and the sky, the pictures of the stones on the sliders and their size. In new light those that do not move by themselves are drawn anew.
   const kl=[rev,sky.hour]+'',kr=[rev,w,h]+'';
-  if(kl!==keyLight){keyLight=kl;lights.forEach((l,i)=>{use('light',{uStars:look.stars,uReal:[0,.45,-1][i]});l.draw()});lights[2].tex(7);gaps.size(256,256);into(gaps);use('thin');rect();gaps.tex(6);for(const s of scene.st)s.lit=null}
+  if(kl!==keyLight){keyLight=kl;lights.forEach((l,i)=>{use('light',{uStars:look.stars,uReal:[0,.45,-1][i]});l.draw()});lights[2].tex(7);gaps.size(256,256);into(gaps);use('thin');rect();gaps.tex(6);for(const s of scene.st){s.lit=null;if(!look.idle||BODY[s.k].whole)s.q=0}}
   if(kr!==keyRev){keyRev=kr;const W=w*scene.cols,H=h*scene.st.length/scene.cols;
     for(const o of[one,atlas])o.size(W,H);for(const o of[low,halo])o.size(W/4,H/4);if(scene!==menu)pool.size(POOL*scene.cols,POOL*scene.st.length/scene.cols);for(const s of scene.st){s.q=0;s.lit=null}}
   // Background and tray, then the same with the interface glass on top. Each is redrawn only when something in it changed.
@@ -1009,15 +1121,15 @@ function draw(dt){
   if(dirty||scene===menu||T-softAt>.06){softAt=T;soft.size(Math.ceil(W/3),Math.ceil(H/3));into(soft,true);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
   if(scene===menu&&BRK){gl.blendFunc(gl.ONE,gl.ONE);gl.bindVertexArray(bare);
     use(crack>1?'fans':'fan',{...cam,...breakAt(BRK,crack,T*look.idle),uR:euler(...pose(scene.st[0],0).slice(0,2),0),uRays:96,uLit:1,uPx:Math.max(3,u/3*.12)});gl.drawArraysInstanced(gl.POINTS,0,96*96,9);rays+=96*96*9;gl.bindVertexArray(null);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA)}
-  if(scene!==menu){pool.tex(0);use('under',{...cam,uTex:0,uGrid:[scene.cols,scene.st.length/scene.cols]});batch(scene.st.flatMap((s,i)=>!s.age||gone(s)?[]:[{uAt:[sx(s),sy(s),fade(s),i],uTint:BODY[s.k].rgb}]),BATCH);
+  if(scene!==menu){pool.tex(0);use('under',{...cam,uTex:0,uGrid:[scene.cols,scene.st.length/scene.cols]});batch(scene.st.flatMap((s,i)=>!s.age||gone(s)?[]:[{uAt:[sx(s),sy(s),fade(s),i],uTint:[...BODY[s.k].lit||BODY[s.k].rgb,BODY[s.k].wide||1]}]),BATCH);
     use('glow',cam);for(const s of scene.st)if(s.age&&!gone(s)&&s.hot>.02){set({uPos:[sx(s),sy(s)],uRgb:BODY[s.k].rgb,uFade:fade(s)*s.hot,uHot:s.hot});rect()}
     for(const[a]of fly)if(a.t<.4){set({uPos:[a.x,a.y],uRgb:a.b.rgb,uFade:1-ss(0,.4,a.t),uHot:1});rect()}
     if(fly.length){use('cast');for(const[a,f]of fly){set({...from(a,v,d),uP:f.uP,uZ:a.b.z,uRgb:a.b.rgb,uFade:ss(0,.06,a.t)});rect(a.B.n)}}}}
   into(null);front.tex(0);soft.tex(2);use('screen',{uTex:0,uSoft:2,uFade:scene===menu?g:1});rect();
   // The larger a stone is just now, the nearer: it passes over the others.
   gl.enable(gl.BLEND);atlas.tex(0);halo.tex(2);use('sprite',{uTex:0,uHalo:2});
-  batch(scene.st.map((s,i)=>[s,i]).filter(([s])=>s.age&&!gone(s)).sort((a,b)=>a[0].size-b[0].size).map(([s,i])=>{const k=g*(1-.4*(1-s.age)**3)*(1-.08*s.tip[2])*s.size*BODY[s.k].big,pw=2*Math.round(w*s.den/2),ph=2*Math.round(h*s.den/2);
-    return{uBox:[Math.round((v.x+sx(s)*v.s*g)*d),Math.round(H-(v.y-sy(s)*v.s*g)*d),w/2*k,h/2*k],uUv:[i%scene.cols*w/atlas.w,(i/scene.cols|0)*h/atlas.h,pw/atlas.w,ph/atlas.h],uHow:[fade(s),look.bloom*(1-night+s.hot*(4-2.4*night))]}}),32);
+  batch(scene.st.map((s,i)=>[s,i]).filter(([s])=>s.age&&!gone(s)).sort((a,b)=>a[0].size-b[0].size).map(([s,i])=>{const f=span(BODY[s.k]),k=g*(1-.4*(1-s.age)**3)*(1-.08*s.tip[2])*s.size*BODY[s.k].big,pw=2*Math.round(w*f*s.den/2),ph=2*Math.round(h*f*s.den/2);
+    return{uBox:[Math.round((v.x+sx(s)*v.s*g)*d),Math.round(H-(v.y-sy(s)*v.s*g)*d),w*f/2*k,h*f/2*k],uUv:[i%scene.cols*w/atlas.w,(i/scene.cols|0)*h/atlas.h,pw/atlas.w,ph/atlas.h],uHow:[fade(s),look.bloom*(1-night+s.hot*(4-2.4*night))]}}),32);
   // Shards are drawn straight on the screen as solids, over everything, the far ones of each stone first.
   if(!fly.length)return;
   lights[0].tex(1);use('shard',{uLight:1,uLamps:7,uTaps:scene.low<.8||fly.length>9?1:3});
@@ -1045,7 +1157,7 @@ function frame(t){
   if(!$('panel').hidden)$('perf').textContent=`${Math.round(fps)} fps, over ${(perSecond/1e6).toFixed(1)} million rays a second, ${traced} stones redrawn per frame, sharpness in motion ${Math.round(scene.low*scene.fine()*100)}%`;
   requestAnimationFrame(frame);
 }
-setSky(clock());if(!bench)fillTable();
+setSky(clock());if(home===table)fillTable();
 requestAnimationFrame(frame);
 }
 </script></body></html>

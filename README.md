@@ -37,6 +37,10 @@ tent. Open it in a browser with WebGL2, or build the Android app.
 `index.html#bench` shows a sample sheet with all three tiers of each colour. The
 game uses only the first tier so far.
 
+`index.html#concepts` shows forms that are not in the game yet: the drop, the
+lime and the brilliant in three tiers each, and black glass for barriers and
+locks, which grows together over several cells.
+
 ## Android
 
 `sh android/build.sh` packs `index.html` into `Crystalraze.apk`, a full-screen
