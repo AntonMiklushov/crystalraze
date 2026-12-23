@@ -1,0 +1,9 @@
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <color name="room">#dbe6ee</color>
+    <color name="room_night">#0a171c</color>
+    <style name="Game" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/room</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+    </style>
+</resources>
