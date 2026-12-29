@@ -31,11 +31,13 @@ tent. Open it in a browser with WebGL2, or build the Android app.
 - **Speed**: what does not change is worked out once. Every crystal has a baked
   chart of all directions that tells a ray which faces lie ahead, so it needs
   about two steps where it used to test every plane. The light tent, the lamps,
-  the colours of thin cracks, the relief of broken faces and the bloom are baked
-  as well. Only crystals that have turned are traced again, many in one call.
+  the colours of thin cracks and the relief of broken faces are baked as well.
+  Only crystals that have turned are traced again, many in one call.
 
 `index.html#bench` shows a sample sheet with all three tiers of each colour. The
 game uses only the first tier so far.
+
+An address such as `index.html#20x20` opens the table in that size, 4 to 20 each way.
 
 `index.html#concepts` shows forms that are not in the game yet: the drop, the
 lime and the brilliant in three tiers each, and black glass for barriers and
